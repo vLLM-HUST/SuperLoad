@@ -1,5 +1,7 @@
 import os
 import unittest
+from contextlib import redirect_stderr
+from io import StringIO
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
@@ -25,14 +27,15 @@ class PluginTest(unittest.TestCase):
 
     def test_registers_lazy_connector_once(self):
         os.environ["VLLM_HUST_SUPERLOAD_ENABLE"] = "1"
-        with self.assertLogs(plugin.LOGGER) as logs:
+        with redirect_stderr(StringIO()) as evidence:
             plugin.register()
             plugin.register()
         self.factory.register_connector.assert_called_once_with(
             "SuperLoadConnector", "superload.integrations.vllm_ascend", "SuperLoadConnector"
         )
-        self.assertEqual(len(logs.output), 1)
-        self.assertIn(f"EVIDENCE installed mechanism=superload pid={os.getpid()}", logs.output[0])
+        self.assertEqual(evidence.getvalue().splitlines(), [
+            f"EVIDENCE installed mechanism=superload pid={os.getpid()}"
+        ])
 
     def test_incompatible_factory_fails(self):
         os.environ["VLLM_HUST_SUPERLOAD_ENABLE"] = "1"
@@ -41,11 +44,12 @@ class PluginTest(unittest.TestCase):
             plugin.register()
 
     def test_runtime_evidence_is_separate_and_once_per_process(self):
-        with self.assertLogs(plugin.LOGGER) as logs, patch.object(plugin, "getpid") as pid:
+        with redirect_stderr(StringIO()) as evidence, patch.object(plugin, "getpid") as pid:
             pid.side_effect = [100, 100, 200]
             plugin.note_runtime_effective()
             plugin.note_runtime_effective()
             plugin.note_runtime_effective()
-        self.assertEqual(len(logs.output), 2)
-        self.assertIn("EVIDENCE runtime_effective mechanism=superload pid=100", logs.output[0])
-        self.assertIn("EVIDENCE runtime_effective mechanism=superload pid=200", logs.output[1])
+        self.assertEqual(evidence.getvalue().splitlines(), [
+            "EVIDENCE runtime_effective mechanism=superload pid=100",
+            "EVIDENCE runtime_effective mechanism=superload pid=200",
+        ])

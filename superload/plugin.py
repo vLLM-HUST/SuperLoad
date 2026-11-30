@@ -1,11 +1,10 @@
 """Register SuperLoad through vLLM's native V1 KV connector factory."""
 
-import logging
 import os
+import sys
 from importlib import import_module
 from os import getpid
 
-LOGGER = logging.getLogger(__name__)
 CONNECTOR_NAME = "SuperLoadConnector"
 CONNECTOR_MODULE = "superload.integrations.vllm_ascend"
 FACTORY_MODULE = "vllm.distributed.kv_transfer.kv_connector.factory"
@@ -26,7 +25,7 @@ def kill_switch_active() -> bool:
 
 def _evidence(event: str, pid: int) -> None:
     if _flag("EVIDENCE", default="1"):
-        LOGGER.info("EVIDENCE %s mechanism=superload pid=%d", event, pid)
+        print(f"EVIDENCE {event} mechanism=superload pid={pid}", file=sys.stderr, flush=True)
 
 
 def register() -> None:
