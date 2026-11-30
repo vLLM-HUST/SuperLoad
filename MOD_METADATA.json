@@ -1,0 +1,47 @@
+{
+  "schema_version": "vllm-hust-mod-metadata-v1",
+  "mod_id": "superload",
+  "repository": "SuperLoad",
+  "display_name": "SuperLoad",
+  "canonical_repository": "https://github.com/vLLM-HUST/SuperLoad",
+  "responsibility": {
+    "organization": "vLLM-HUST",
+    "maintainers": [
+      {"name": "黄振业", "github": "Kakoyi945"},
+      {"name": "张睿诚", "github": "KimmoZAG"}
+    ],
+    "advisor_status": "declared",
+    "advisors": [{"name": "张书豪", "github": "ShuhaoZhangTony", "relationship": "internal"}]
+  },
+  "lifecycle": {
+    "status": "experimental",
+    "default_enabled": false,
+    "activation_contract": "Set VLLM_HUST_SUPERLOAD_ENABLE=1 and select SuperLoadConnector in vLLM V1 KVTransferConfig.",
+    "rollback_contract": "Stop the service, remove the SuperLoad KV transfer configuration and restart with VLLM_HUST_SUPERLOAD_ENABLE unset or VLLM_HUST_SUPERLOAD_KILL_SWITCH=1."
+  },
+  "scope": {
+    "mechanism": "Storage-to-HBM KV prefix reload with bounded read and H2D stages that prioritize low-reload-volume requests.",
+    "supported_workloads": ["Single-device Ascend V1 serving with one dense attention KV group and an existing compatible prefix store."],
+    "out_of_scope": ["Multi-device or hybrid KV groups", "Speculative decoding", "CUDA", "Shared writers"]
+  },
+  "evidence": {
+    "qualification": "qualified",
+    "latest_result": "https://github.com/KimmoZAG/SuperLoad/tree/eeecf7c9986e539863f931826b26d64b5b4b603a/report/results/vllm-variable-2026-11-30",
+    "index": "docs/evidence.md",
+    "performance_claims": [
+      {
+        "label": "historical_same_backend_serving_replay",
+        "source_commit": "eeecf7c9986e539863f931826b26d64b5b4b603a",
+        "workload": "ShareGPT continuation, 8 requests per round, 16 output tokens each",
+        "hardware": "1 × Ascend 910B2",
+        "model": "Qwen2.5-3B-Instruct",
+        "runtime": "vLLM 0.23.0 and vLLM-Ascend, BF16, eager, Longhorn ext4 Direct I/O",
+        "repeats_per_configuration": 6,
+        "baseline": "FIFO fixed 2 pages",
+        "candidate": "SuperLoad variable 2/8/28 pages",
+        "low_reload_ttft_p95_ms": {"baseline": 1678.009068, "candidate": 523.449416},
+        "output_tokens_per_second": {"baseline": 44.42679874216492, "candidate": 49.58813941914185}
+      }
+    ]
+  }
+}
